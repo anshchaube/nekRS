@@ -181,7 +181,13 @@ set_external_flags("C")
 set_external_flags("CXX")
 set_external_flags("Fortran")
 
-set(BSYMBOLIC_FLAG "LINKER:-Bsymbolic LINKER:-Bsymbolic-functions")
+# set(BSYMBOLIC_FLAG "LINKER:-Bsymbolic LINKER:-Bsymbolic-functions")
+# fix added by me
+set(BSYMBOLIC_FLAG
+    LINKER:-Bsymbolic
+    LINKER:-Bsymbolic-functions
+)
+
 check_linker_flag(C ${BSYMBOLIC_FLAG} Allowed_LD_Flag_BSYMBOLIC)
 if(NOT Allowed_LD_Flag_BSYMBOLIC OR APPLE)
   set(BSYMBOLIC_FLAG "")
