@@ -3987,17 +3987,17 @@ test -n "$CC" || CC=""""
  elif test "x$CC" = "xpgcc"; then
     FFLAGS="-g -Wall"
     CFLAGS="-g -Xa -Minform,inform"
-    CXXFLAGS="-g -A --display_error_number -Minform,inform"
+    CXXFLAGS="-g -A  -Minform,inform"
  elif test "x$CC" = "xxlc"; then
     FFLAGS="-g -Wall"
     CFLAGS="-g -qinfo=dcl:eff:pro:rea:ret:use"
     CXXFLAGS="-g  -qinfo=dcl:eff:obs:pro:rea:ret:use"
  elif test "x$CC" = "xKCC" || test "x$CC" = "xkcc"; then
     FFLAGS="-g -Wall"
-    CFLAGS="-g --c --strict --lint --display_error_number"
+    CFLAGS="-g --c --strict --lint "
     CFLAGS="$CFLAGS --diag_suppress 45,236,450,826"
     CFLAGS="$CFLAGS,1018,1021,1022,1023,1024,1030,1041"
-    CXXFLAGS="-g --strict --lint --display_error_number"
+    CXXFLAGS="-g --strict --lint "
     CXXFLAGS="$CXXFLAGS --diag_suppress 381,450,1023,1024"
  fi
 
