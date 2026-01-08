@@ -150,7 +150,24 @@ namespace occa {
     }
 
     void advise(occa::memory mem, advice_t advice, const dim_t bytes, occa::device device) {
-#if CUDA_VERSION >= 8000
+    #if CUDA_VERSION >= 13000
+      // CUDA 13+ uses CUmemLocation instead of CUdevice
+      udim_t bytes_ = ((bytes == -1) ? mem.size() : bytes);
+      CUdevice cuDevice = ((device.mode() == "CUDA")
+                           ? ((cuda::device*) device.getModeDevice())->cuDevice
+                           : CU_DEVICE_CPU);
+
+      CUmemLocation location;
+      location.type = CU_MEM_LOCATION_TYPE_DEVICE;
+      location.id   = cuDevice;
+
+      OCCA_CUDA_ERROR("Advising about unified memory",
+                      cuMemAdvise(((cuda::memory*) mem.getModeMemory())->cuPtr,
+                                  (size_t) bytes_,
+                                  advice,
+                                  location));
+#elif CUDA_VERSION >= 8000
+      // CUDA 8.x → 12.x uses CUdevice
       udim_t bytes_ = ((bytes == -1) ? mem.size() : bytes);
       CUdevice cuDevice = ((device.mode() == "CUDA")
                            ? ((cuda::device*) device.getModeDevice())->cuDevice
@@ -165,7 +182,7 @@ namespace occa {
       OCCA_FORCE_ERROR("CUDA version ["
                        << cuda::getVersion()
                        << "] does not support unified memory advising");
-#endif
+#endif 
     }
 
     void prefetch(occa::memory mem, const dim_t bytes) {
@@ -186,11 +203,29 @@ namespace occa {
                            ? ((cuda::device*) device.getModeDevice())->cuDevice
                            : CU_DEVICE_CPU);
       occa::stream stream = device.getStream();
-      OCCA_CUDA_ERROR("Prefetching unified memory",
-                      cuMemPrefetchAsync(((cuda::memory*) mem.getModeMemory())->cuPtr,
-                                         (size_t) bytes_,
-                                         cuDevice,
-                                         *((CUstream*) stream.getModeStream())) );
+#if CUDA_VERSION >= 13000
+    CUmemLocation location;
+    location.type = CU_MEM_LOCATION_TYPE_DEVICE;
+    location.id   = cuDevice;
+
+    CUstream cuStream = (CUstream) stream.getModeStream();
+
+    OCCA_CUDA_ERROR("Prefetching unified memory",
+                    cuMemPrefetchAsync_v2(
+                        ((cuda::memory*) mem.getModeMemory())->cuPtr,
+                        (size_t) bytes_,
+                        location,
+                        0,            // flags = 0
+                        cuStream));
+#else
+    OCCA_CUDA_ERROR("Prefetching unified memory",
+                    cuMemPrefetchAsync(
+                        ((cuda::memory*) mem.getModeMemory())->cuPtr,
+                        (size_t) bytes_,
+                        cuDevice,
+                        *((CUstream*) stream.getModeStream())));
+#endif
+
 #else
       OCCA_FORCE_ERROR("CUDA version ["
                        << cuda::getVersion()
